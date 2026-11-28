@@ -1,0 +1,7 @@
+nx=100
+ny=100
+dx=10.0
+dy=10.0
+t_end=20.0
+frame_dt=0
+sample_dt=0

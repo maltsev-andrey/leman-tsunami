@@ -1,0 +1,11 @@
+data/raw/
+data/dem/
+runs/
+venv/
+__pycache__/
+*.pyc
+*.bin
+*.f32
+swe_cuda
+swe_cuda_cmp
+swe_cuda_f32
