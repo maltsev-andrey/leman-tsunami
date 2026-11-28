@@ -77,7 +77,7 @@ Nyon 4.6 m / 31.2 min.
 ### Computational DEM from swisstopo open data
 
 <p align="center">
-  <img src="data/dem/dem_quicklook.png" width="900" alt="DEM and data sources">
+  <img src="results/dem_quicklook.png" width="900" alt="DEM and data sources">
 </p>
 <p align="center"><i>Merged DEM (swissBATHY3D + swissALTI3D) and per-cell data
 provenance. Lake area on the 20 m grid: 585 km2 (reference ~580), max depth
