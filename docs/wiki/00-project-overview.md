@@ -41,12 +41,16 @@ numbers are the validation targets of this project.
 | 6 | Benchmarks: CPU vs GPU, fp64 vs fp32, grid scaling | planned (raw numbers already collected) |
 | 7 | Docs close-out, public GitHub release | planned |
 
-Headline result (Phase 4/5, details in
+Headline result (Phases 4/5 plus the three-grid convergence study, details
+in
 [05 · Calibration and the final run](/books/leman-tsunami/page/05-calibration-and-the-final-run)):
-on the 50 m grid the calibrated scenario reproduces Kremer's Lausanne
-reconstruction directly, 13.0 m crest-to-trough at 15.5 min vs the published
-~13 m at ~15 min; Geneva comes in at 6.7 m at 50 min vs ~8 m at ~70 min,
-with the misses understood and documented.
+the calibrated scenario gives 11.7-12.4 m crest-to-trough near the Lausanne
+shore vs Kremer's ~13 m, and 6.7 m at Geneva vs ~8 m; wave heights are
+grid-converged within ~5% at the 30 m isobath across 100/50/20 m grids,
+and arrival times converge too but run systematically early (Lausanne ~7
+vs ~15 min, Geneva ~50 vs ~70 min), the one documented limitation of the
+instantaneous dipole source. The drawdown dries the Lausanne shelf beyond
+the 8 m isobath on every grid.
 
 ## Architecture
 

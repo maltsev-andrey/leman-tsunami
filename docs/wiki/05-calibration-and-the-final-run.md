@@ -153,23 +153,104 @@ gauges were placed.
 | Geneva, height | 6.7 m | 6.7 m | ~8 m |
 | Geneva, first crest | ~50 min | 50.2 min | ~70 min |
 
-Heights are grid-converged within 5% between 100 m and 50 m. On the 50 m
-grid Lausanne hits both published figures simultaneously: 13.0 m at
-15.5 min against ~13 m at ~15 min. The remaining gauges on the 50 m grid:
-Evian 4.0 m at 16.5 min, Thonon 3.6 m at 21.8 min, Nyon 4.6 m at 31.2 min.
+This first comparison read as a direct hit: 13.0 m at 15.5 min against the
+published ~13 m at ~15 min. The follow-up convergence study (next section)
+showed that reading was partly luck: the "first crest" numbers above are
+argmax-based and the Lausanne signal has three near-equal crests, so the
+reported time flips between grids without any physical change; and the
+trough at the 8 m isobath is clipped by drying, so crest-to-trough there
+measures the gauge cell's depth as much as the wave. The honest, converged
+statement of the comparison is at the end of the next section. The
+remaining gauges on the 50 m grid: Evian 4.0 m at 16.5 min, Thonon 3.6 m
+at 21.8 min, Nyon 4.6 m at 31.2 min.
 
 ### Documented misses and limitations
 
-- Geneva height -16% (6.7 vs ~8 m) and first crest at 50 vs ~70 min. The
+- All arrival times are systematically EARLY. The wave reaches Lausanne at
+  ~7 min (Kremer: ~15 min) and Geneva at ~50 min (Kremer: ~70 min). The
   instantaneous dipole releases all energy at t=0; the real collapse (and
   Kremer's model of it) is a dynamic slide feeding the wave over minutes,
-  which shifts energy toward the later, slower part of the signal that the
-  far Geneva end is most sensitive to.
+  which delays and reshapes the whole signal. This is one limitation seen
+  consistently at both ends of the lake, not two separate misses.
+- Geneva height -16% (6.7 vs ~8 m), same root cause: the far end of the
+  basin is most sensitive to the slow part of the source signal that an
+  instantaneous dipole lacks.
 - A single Manning n = 0.03 for the whole lake is a blunt instrument.
 - The bathymetry is the modern lake floor; the AD 563 delta front differed
   by definition (the event itself rebuilt it).
 - French inland terrain does not exist in swissALTI3D; the shore wall
   there means French run-up is out of scope (documented since Phase 1).
+
+## Grid convergence and metric robustness
+
+Added 2026-11-29. Trigger: the "first crest" time at Lausanne appeared to
+move from 10.4 min (100 m) to 15.5 min (50 m) while the height converged.
+If real, that would be grid dependence in the physics; it turned out to be
+two lessons about metrics, closed with a three-grid study.
+
+### Lesson 1: argmax is a fragile crest metric
+
+`crest_structure.py` overlays the full Lausanne eta(t) from both runs and
+detects every crest with one identical procedure
+(results/lausanne_crest_structure.png). The signal is multi-crested:
+crests at ~7, ~10.5, ~15 and ~18 min on BOTH grids, positions matching
+within a fraction of a minute. The three leading crests are nearly equal
+(within ~0.3 m), so "time of the global maximum" flips between them from
+grid to grid. Metrics that do not flip:
+
+| Metric | 100 m | 50 m | 20 m |
+|---|---|---|---|
+| t_arrival (first up-crossing of +1 m) | 6.3 min | 6.5 min | 6.6 min |
+| t_first (first crest >= 50% of max) | 6.8 min | 7.0 min | 7.1 min |
+
+### Lesson 2: the 8 m isobath clips the trough
+
+At Lausanne the drawdown dries the shore shelf entirely: on every grid the
+gauge trough equals the local bed elevation (flagged by the clipped test
+in `convergence_report.py`), so crest-to-trough at the 8 m isobath
+measures the gauge cell's depth as much as the wave. The 20 m Geneva
+shore gauge shows the other face of the same problem: fine resolution
+resolves a sheltered harbour cell (3.8 m height where coarser grids read
+6.7 m). Shore gauges are geometry-dominated; convergence must be judged
+in deeper water. Physically the clipping is itself a result: the model
+predicts the lakebed off Lausanne exposed beyond the 8 m isobath during
+the drawdown.
+
+### Three-grid study
+
+`prepare_convergence.py` packs the canonical scenario on all three grids
+(100 / 50 / 20 m) with gauges at TWO depths per station: the 8 m isobath
+(shore convention) and the 30 m isobath, which never dries.
+`convergence_report.py` computes one identical metric set everywhere.
+Wave heights at the 30 m isobath:
+
+| Station | 100 m | 50 m | 20 m | spread |
+|---|---|---|---|---|
+| Lausanne | 10.4 m | 11.0 m | 10.1 m | ±4% |
+| Thonon | 3.58 m | 3.57 m | 3.71 m | ±2% |
+| Nyon | 4.25 m | 4.35 m | 4.52 m | ±3% |
+| Geneva | 4.11 m | 3.92 m | 3.94 m | ±3% |
+| Evian | 3.67 m | 3.91 m | 4.48 m | +15%, nearest the source: the 20 m grid still refines the delta front |
+
+First-crest times at the 30 m isobath: Lausanne 6.8 / 6.8 / 7.0 min,
+Geneva 35.6 / 35.6 / 35.5 min across the three grids. Overlay:
+results/convergence_lausanne.png. A side observation: at the Geneva 30 m
+gauge the global maximum arrives at ~89 min, the Petit-Lac keeps seiching
+long after the first wave.
+
+### Converged statement of the validation
+
+- Wave height near the Lausanne shore: 11.7-12.4 m crest-to-trough at the
+  8 m isobath (100/50 m grids; the exact figure is set by the gauge
+  cell's depth because the shelf dries), vs Kremer's ~13 m. At the 30 m
+  isobath the converged height is 10-11 m.
+- Geneva: 6.7 m at the 8 m isobath (100/50 m) vs ~8 m published.
+- Arrival times converge across grids but are systematically early vs the
+  published reconstruction (Lausanne ~7 vs ~15 min, Geneva ~50 vs ~70
+  min): the single documented limitation of the instantaneous source.
+- GPU throughput of the three convergence runs, for the Phase 6 record:
+  356 / 424 / 453 Mcell-steps/s fp64 on 0.24 / 0.97 / 6.1 Mcell grids,
+  the P100 reaching full occupancy only on the largest grid.
 
 ## Video
 
@@ -592,6 +673,410 @@ def main():
             wr.writerow([f"{t[k]:.1f}"] +
                         [f"{series[n][k]:.4f}" for n in GAUGES])
     print(f"\n[out] {RUN_DIR}/gauges_8m_isobath.csv")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+**`src/py/crest_structure.py`**
+
+```python
+#!/usr/bin/env python3
+"""leman-tsunami: crest structure of the Lausanne signal, 100 m vs 50 m.
+
+Why: the "first crest" times reported so far are argmax-based and came from
+two different scripts (rescore_fric: argmax in a 0-30 min window;
+gauges_from_frames: argmax over the full run). If the Lausanne signal has
+several crests of similar amplitude, argmax flips between them from grid to
+grid and the reported time jumps without any real non-convergence.
+
+This script overlays the full eta(t) series from both runs, detects ALL
+significant crests with one identical procedure, and prints three metrics
+computed the same way for both grids:
+  t_arrival   first up-crossing of ARRIVAL_ETA (tsunami arrival convention)
+  t_first     first local crest with eta >= 50% of the global crest
+  t_argmax    time of the global crest (the fragile metric used before)
+
+No GPU needed; reads existing CSVs only.
+"""
+
+import csv
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+# --------------------------------------------------------------------------
+# Config (edit here, no CLI args)
+# --------------------------------------------------------------------------
+PROJ = Path("/nfs/shared/projects/leman-tsunami")
+
+# (label, csv path, values_are_absolute_w)
+# 100 m: gauges.csv written by the CUDA binary during the validate_fric run
+#        (absolute w, 5 s sampling). Adjust the path if your run dir differs;
+#        if the file is missing the script lists every gauges.csv it can find.
+# 50 m:  gauges_8m_isobath.csv from gauges_from_frames.py (eta, 10 s frames).
+SERIES = [
+    ("100 m", PROJ / "runs/validate_fric/A30_s1500_az290/gauges.csv", True),
+    ("50 m",  PROJ / "runs/tauredunum_50m/gauges_8m_isobath.csv",     False),
+]
+
+GAUGE = "Lausanne"
+LAKE_LEVEL = 372.0
+SMOOTH_S = 30.0          # boxcar window, s (kills sampling-rate noise)
+PEAK_MIN_FRAC = 0.30     # report crests >= this fraction of the global crest
+PEAK_MERGE_S = 120.0     # merge local maxima closer than this, keep higher
+ARRIVAL_ETA = 1.0        # m, arrival = first up-crossing of this level
+OUT_PNG = PROJ / "results/lausanne_crest_structure.png"
+# --------------------------------------------------------------------------
+
+
+def load(path, absolute):
+    with open(path) as f:
+        rows = list(csv.DictReader(f))
+    tcol = "t_s" if "t_s" in rows[0] else "t"
+    t = np.array([float(r[tcol]) for r in rows])
+    e = np.array([float(r[GAUGE]) for r in rows])
+    if absolute:
+        e = e - LAKE_LEVEL
+    return t, e
+
+
+def smooth(t, e, win_s):
+    dt = np.median(np.diff(t))
+    n = max(1, int(round(win_s / dt)))
+    if n > 1:
+        k = np.ones(n) / n
+        e = np.convolve(e, k, mode="same")
+    return e
+
+
+def peaks(t, e):
+    """Local maxima above PEAK_MIN_FRAC of the global crest, merged."""
+    cand = [k for k in range(1, len(e) - 1)
+            if e[k] >= e[k - 1] and e[k] >= e[k + 1]
+            and e[k] >= PEAK_MIN_FRAC * e.max()]
+    merged = []
+    for k in cand:
+        if merged and t[k] - t[merged[-1]] < PEAK_MERGE_S:
+            if e[k] > e[merged[-1]]:
+                merged[-1] = k
+        else:
+            merged.append(k)
+    return merged
+
+
+def main():
+    missing = [p for _, p, _ in SERIES if not p.exists()]
+    if missing:
+        for p in missing:
+            print(f"[error] not found: {p}")
+        print("\ncandidate gauges.csv files under runs/:")
+        for p in sorted(PROJ.glob("runs/**/gauges*.csv")):
+            print(f"  {p}")
+        return
+
+    fig, ax = plt.subplots(figsize=(12, 5))
+    for label, path, absolute in SERIES:
+        t, e_raw = load(path, absolute)
+        e = smooth(t, e_raw, SMOOTH_S)
+        pk = peaks(t, e)
+
+        up = np.nonzero((e[1:] >= ARRIVAL_ETA) & (e[:-1] < ARRIVAL_ETA))[0]
+        t_arr = t[up[0] + 1] if len(up) else float("nan")
+        big = [k for k in pk if e[k] >= 0.5 * e.max()]
+        t_first = t[big[0]] if big else float("nan")
+        t_amax = t[e.argmax()]
+
+        print(f"\n[{label}] {path.name}: dt={np.median(np.diff(t)):.0f} s, "
+              f"crest {e.max():+.2f} m, trough {e.min():+.2f} m, "
+              f"height {e.max() - e.min():.2f} m")
+        print(f"  t_arrival(+{ARRIVAL_ETA:g} m) = {t_arr / 60:6.1f} min")
+        print(f"  t_first  (>=50% crest)  = {t_first / 60:6.1f} min")
+        print(f"  t_argmax (global crest) = {t_amax / 60:6.1f} min")
+        print(f"  crests >= {PEAK_MIN_FRAC:.0%} of max:")
+        for k in pk:
+            print(f"    t = {t[k] / 60:6.1f} min   eta = {e[k]:+6.2f} m")
+
+        (line,) = ax.plot(t / 60, e, label=f"{label} grid")
+        ax.plot(t[pk] / 60, e[pk], "o", color=line.get_color(), ms=5)
+
+    ax.axhline(0, color="k", lw=0.5)
+    ax.axhline(ARRIVAL_ETA, color="gray", lw=0.5, ls="--")
+    ax.set_xlabel("t, min")
+    ax.set_ylabel("eta at %s (8 m isobath), m" % GAUGE)
+    ax.set_title("Lausanne crest structure: 100 m vs 50 m grid "
+                 "(dots = detected crests)")
+    ax.legend()
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(OUT_PNG, dpi=110)
+    print(f"\n[out] {OUT_PNG}")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+**`src/py/prepare_convergence.py`**
+
+```python
+#!/usr/bin/env python3
+"""leman-tsunami: pack the three grid-convergence runs (100 / 50 / 20 m).
+
+Canonical Tauredunum scenario on all three grids, identical machinery:
+frames OFF, solver gauges at TWO depths per station:
+  <name>       8 m isobath  - shore convention, comparable to Kremer et al.
+  <name>_d30   30 m isobath - never dries during drawdown, so crest-to-trough
+                              there is a clean convergence metric (the 8 m
+                              cells dry out: trough = local bed, not the wave)
+
+Then run each with swe_cuda; analyze with convergence_report.py.
+"""
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+# --------------------------------------------------------------------------
+# Config (edit here, no CLI args)
+# --------------------------------------------------------------------------
+PROJ = Path("/nfs/shared/projects/leman-tsunami")
+
+# (label, dem npz, coarsen, run dir)
+CASES = [
+    ("100m", PROJ / "data/dem/dem_50m.npz", 2, PROJ / "runs/conv_100m"),
+    ("50m",  PROJ / "data/dem/dem_50m.npz", 1, PROJ / "runs/conv_50m"),
+    ("20m",  PROJ / "data/dem/dem_20m.npz", 1, PROJ / "runs/conv_20m"),
+]
+
+T_END = 5400.0
+FRAME_DT = 0.0           # no frames: metrics come from gauges
+SAMPLE_DT = 5.0
+
+SRC_CENTER = (2557500.0, 1140500.0)
+SRC_AZIMUTH_DEG = 290.0
+SRC_OFFSET = 2500.0
+SRC_SIGMA = 1500.0
+SRC_AMP = 30.0
+FRICTION_N = 0.03
+
+GAUGES = {
+    "Lausanne": (2538000.0, 1151500.0),
+    "Evian":    (2533700.0, 1140200.0),
+    "Thonon":   (2526000.0, 1137000.0),
+    "Nyon":     (2507500.0, 1138500.0),
+    "Geneva":   (2500800.0, 1118500.0),
+}
+DEPTHS = {"": 8.0, "_d30": 30.0}   # suffix -> min resting depth, m
+# --------------------------------------------------------------------------
+
+
+def snap(h0, meta, res, gE, gN, min_depth):
+    ny, nx = h0.shape
+    c0 = int((gE - meta["x0"]) / res)
+    r0 = int((meta["y1"] - gN) / res)
+    for rad in range(0, 600):
+        r1, r2 = max(0, r0 - rad), min(ny, r0 + rad + 1)
+        c1, c2 = max(0, c0 - rad), min(nx, c0 + rad + 1)
+        ok = h0[r1:r2, c1:c2] >= min_depth
+        if ok.any():
+            rr, cc = np.nonzero(ok)
+            k = np.argmin((rr + r1 - r0) ** 2 + (cc + c1 - c0) ** 2)
+            return int(rr[k] + r1), int(cc[k] + c1)
+    return None
+
+
+def main():
+    dem_cache = {}
+    for label, dem_npz, coarsen, run_dir in CASES:
+        if dem_npz not in dem_cache:
+            d = np.load(dem_npz)
+            dem_cache[dem_npz] = (json.loads(str(d["meta"])),
+                                  d["z"].astype(np.float64))
+        meta, z0 = dem_cache[dem_npz]
+        z = z0
+        res = float(meta["dx"])
+        if coarsen > 1:
+            ny = z.shape[0] // coarsen * coarsen
+            nx = z.shape[1] // coarsen * coarsen
+            z = z[:ny, :nx].reshape(ny // coarsen, coarsen,
+                                    nx // coarsen, coarsen).mean(axis=(1, 3))
+            res *= coarsen
+        ny, nx = z.shape
+        lake_level = float(meta["lake_level"])
+        print(f"\n[{label}] {nx} x {ny} cells at {res:g} m -> {run_dir.name}")
+
+        wet0 = z < lake_level
+        ii, jj = np.indices(z.shape, dtype=np.float64)
+        E = meta["x0"] + (jj + 0.5) * res
+        N = meta["y1"] - (ii + 0.5) * res
+        az = np.deg2rad(SRC_AZIMUTH_DEG)
+        hx = SRC_CENTER[0] + SRC_OFFSET * np.sin(az)
+        hy = SRC_CENTER[1] + SRC_OFFSET * np.cos(az)
+        pert = SRC_AMP * (
+            np.exp(-((E - hx) ** 2 + (N - hy) ** 2) / SRC_SIGMA ** 2)
+            - np.exp(-((E - SRC_CENTER[0]) ** 2 + (N - SRC_CENTER[1]) ** 2)
+                     / SRC_SIGMA ** 2))
+        pert = np.where(wet0, pert, 0.0)
+        print(f"[src] volume: +{pert[pert > 0].sum() * res * res / 1e6:.0f}"
+              f" / -{-pert[pert < 0].sum() * res * res / 1e6:.0f} Mm3")
+        # NEVER bake raw z into w0 (phantom-puddle lesson)
+        w0 = np.where(wet0, lake_level + pert, lake_level)
+
+        run_dir.mkdir(parents=True, exist_ok=True)
+        z.astype("<f8").tofile(run_dir / "B.bin")
+        w0.astype("<f8").tofile(run_dir / "w0.bin")
+        (run_dir / "params.txt").write_text(
+            f"nx={nx}\nny={ny}\ndx={res}\ndy={res}\nt_end={T_END}\n"
+            f"frame_dt={FRAME_DT}\nsample_dt={SAMPLE_DT}\n"
+            f"friction={FRICTION_N}\n")
+        (run_dir / "grid.json").write_text(json.dumps(
+            dict(nx=nx, ny=ny, dx=res, x0=meta["x0"], y0=meta["y0"],
+                 x1=meta["x1"], y1=meta["y1"], lake_level=lake_level),
+            indent=2))
+
+        h0 = np.maximum(lake_level - z, 0.0)
+        lines = []
+        for name, (gE, gN) in GAUGES.items():
+            for suffix, min_depth in DEPTHS.items():
+                best = snap(h0, meta, res, gE, gN, min_depth)
+                if best is None:
+                    sys.exit(f"[gauge] {name}{suffix}: no cell >= "
+                             f"{min_depth} m found")
+                print(f"[gauge] {name}{suffix}: cell {best}, "
+                      f"depth {h0[best]:.1f} m")
+                lines.append(f"{name}{suffix} {best[0]} {best[1]}")
+        (run_dir / "gauges.txt").write_text("\n".join(lines) + "\n")
+    print("\n[out] three run directories ready; run each with swe_cuda")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+**`src/py/convergence_report.py`**
+
+```python
+#!/usr/bin/env python3
+"""leman-tsunami: final grid-convergence report, 100 / 50 / 20 m.
+
+Reads the three conv_* runs made by prepare_convergence.py, computes one
+identical metric set per station and depth, flags gauge cells whose trough
+is clipped by drying (w reaches the local bed), overlays the Lausanne
+series at both depths, and prints a markdown-ready table.
+
+No GPU needed.
+"""
+
+import csv
+import json
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+# --------------------------------------------------------------------------
+# Config (edit here, no CLI args)
+# --------------------------------------------------------------------------
+PROJ = Path("/nfs/shared/projects/leman-tsunami")
+RUNS = [
+    ("100 m", PROJ / "runs/conv_100m"),
+    ("50 m",  PROJ / "runs/conv_50m"),
+    ("20 m",  PROJ / "runs/conv_20m"),
+]
+STATIONS = ["Lausanne", "Evian", "Thonon", "Nyon", "Geneva"]
+DEPTH_SUFFIXES = ["", "_d30"]       # 8 m shore gauge, 30 m deep gauge
+PLOT_STATION = "Lausanne"
+
+SMOOTH_S = 30.0
+ARRIVAL_ETA = 1.0
+CLIP_TOL = 0.5                      # m: trough within this of the bed = clipped
+OUT_PNG = PROJ / "results/convergence_lausanne.png"
+# --------------------------------------------------------------------------
+
+
+def load_run(run_dir):
+    params = dict(line.split("=") for line in
+                  (run_dir / "params.txt").read_text().split())
+    nx, ny = int(params["nx"]), int(params["ny"])
+    grid = json.loads((run_dir / "grid.json").read_text())
+    B = np.fromfile(run_dir / "B.bin", "<f8").reshape(ny, nx)
+    cells = {}
+    for line in (run_dir / "gauges.txt").read_text().split("\n"):
+        if line.strip():
+            name, r, c = line.split()
+            cells[name] = (int(r), int(c))
+    with open(run_dir / "gauges.csv") as f:
+        rows = list(csv.DictReader(f))
+    t = np.array([float(r["t_s"]) for r in rows])
+    series = {n: np.array([float(r[n]) for r in rows]) - grid["lake_level"]
+              for n in cells}
+    bed = {n: B[rc] - grid["lake_level"] for n, rc in cells.items()}
+    return t, series, bed
+
+
+def metrics(t, e_raw):
+    dt = np.median(np.diff(t))
+    n = max(1, int(round(SMOOTH_S / dt)))
+    e = np.convolve(e_raw, np.ones(n) / n, mode="same") if n > 1 else e_raw
+    up = np.nonzero((e[1:] >= ARRIVAL_ETA) & (e[:-1] < ARRIVAL_ETA))[0]
+    t_arr = t[up[0] + 1] / 60 if len(up) else float("nan")
+    cand = [k for k in range(1, len(e) - 1)
+            if e[k] >= e[k - 1] and e[k] >= e[k + 1]
+            and e[k] >= 0.5 * e.max()]
+    t_first = t[cand[0]] / 60 if cand else float("nan")
+    return (e.max(), e.min(), e.max() - e.min(),
+            t_arr, t_first, t[e.argmax()] / 60, e)
+
+
+def main():
+    data = {}
+    for label, run_dir in RUNS:
+        data[label] = load_run(run_dir)
+
+    for suffix, title in [("", "8 m isobath (shore convention)"),
+                          ("_d30", "30 m isobath (unclipped waveform)")]:
+        print(f"\n== {title} ==")
+        print(f"{'station':9s} {'grid':>6s} {'crest':>7s} {'trough':>8s} "
+              f"{'height':>7s} {'t_arr':>6s} {'t_first':>8s} {'t_amax':>7s}"
+              f"  clipped")
+        for st in STATIONS:
+            name = st + suffix
+            for label, _ in RUNS:
+                t, series, bed = data[label]
+                cr, tr, h, ta, tf, tm, _ = metrics(t, series[name])
+                clip = "YES" if tr - bed[name] < CLIP_TOL else "no"
+                print(f"{st:9s} {label:>6s} {cr:+7.2f} {tr:+8.2f} {h:7.2f} "
+                      f"{ta:6.1f} {tf:8.1f} {tm:7.1f}  {clip}"
+                      f"  (bed {bed[name]:+.1f})")
+
+    fig, axes = plt.subplots(2, 1, figsize=(12, 8), sharex=True)
+    for ax, suffix, title in [
+            (axes[0], "", f"{PLOT_STATION}, 8 m isobath"),
+            (axes[1], "_d30", f"{PLOT_STATION}, 30 m isobath")]:
+        for label, _ in RUNS:
+            t, series, bed = data[label]
+            *_, e = metrics(t, series[PLOT_STATION + suffix])
+            ax.plot(t / 60, e, label=f"{label} grid")
+            ax.axhline(bed[PLOT_STATION + suffix], color="gray",
+                       lw=0.5, ls=":")
+        ax.axhline(0, color="k", lw=0.5)
+        ax.set_ylabel("eta, m")
+        ax.set_title(title + "  (dotted gray = local bed)")
+        ax.legend()
+        ax.grid(alpha=0.3)
+    axes[1].set_xlabel("t, min")
+    fig.tight_layout()
+    fig.savefig(OUT_PNG, dpi=110)
+    print(f"\n[out] {OUT_PNG}")
 
 
 if __name__ == "__main__":

@@ -153,23 +153,104 @@ gauges were placed.
 | Geneva, height | 6.7 m | 6.7 m | ~8 m |
 | Geneva, first crest | ~50 min | 50.2 min | ~70 min |
 
-Heights are grid-converged within 5% between 100 m and 50 m. On the 50 m
-grid Lausanne hits both published figures simultaneously: 13.0 m at
-15.5 min against ~13 m at ~15 min. The remaining gauges on the 50 m grid:
-Evian 4.0 m at 16.5 min, Thonon 3.6 m at 21.8 min, Nyon 4.6 m at 31.2 min.
+This first comparison read as a direct hit: 13.0 m at 15.5 min against the
+published ~13 m at ~15 min. The follow-up convergence study (next section)
+showed that reading was partly luck: the "first crest" numbers above are
+argmax-based and the Lausanne signal has three near-equal crests, so the
+reported time flips between grids without any physical change; and the
+trough at the 8 m isobath is clipped by drying, so crest-to-trough there
+measures the gauge cell's depth as much as the wave. The honest, converged
+statement of the comparison is at the end of the next section. The
+remaining gauges on the 50 m grid: Evian 4.0 m at 16.5 min, Thonon 3.6 m
+at 21.8 min, Nyon 4.6 m at 31.2 min.
 
 ### Documented misses and limitations
 
-- Geneva height -16% (6.7 vs ~8 m) and first crest at 50 vs ~70 min. The
+- All arrival times are systematically EARLY. The wave reaches Lausanne at
+  ~7 min (Kremer: ~15 min) and Geneva at ~50 min (Kremer: ~70 min). The
   instantaneous dipole releases all energy at t=0; the real collapse (and
   Kremer's model of it) is a dynamic slide feeding the wave over minutes,
-  which shifts energy toward the later, slower part of the signal that the
-  far Geneva end is most sensitive to.
+  which delays and reshapes the whole signal. This is one limitation seen
+  consistently at both ends of the lake, not two separate misses.
+- Geneva height -16% (6.7 vs ~8 m), same root cause: the far end of the
+  basin is most sensitive to the slow part of the source signal that an
+  instantaneous dipole lacks.
 - A single Manning n = 0.03 for the whole lake is a blunt instrument.
 - The bathymetry is the modern lake floor; the AD 563 delta front differed
   by definition (the event itself rebuilt it).
 - French inland terrain does not exist in swissALTI3D; the shore wall
   there means French run-up is out of scope (documented since Phase 1).
+
+## Grid convergence and metric robustness
+
+Added 2026-11-29. Trigger: the "first crest" time at Lausanne appeared to
+move from 10.4 min (100 m) to 15.5 min (50 m) while the height converged.
+If real, that would be grid dependence in the physics; it turned out to be
+two lessons about metrics, closed with a three-grid study.
+
+### Lesson 1: argmax is a fragile crest metric
+
+`crest_structure.py` overlays the full Lausanne eta(t) from both runs and
+detects every crest with one identical procedure
+(results/lausanne_crest_structure.png). The signal is multi-crested:
+crests at ~7, ~10.5, ~15 and ~18 min on BOTH grids, positions matching
+within a fraction of a minute. The three leading crests are nearly equal
+(within ~0.3 m), so "time of the global maximum" flips between them from
+grid to grid. Metrics that do not flip:
+
+| Metric | 100 m | 50 m | 20 m |
+|---|---|---|---|
+| t_arrival (first up-crossing of +1 m) | 6.3 min | 6.5 min | 6.6 min |
+| t_first (first crest >= 50% of max) | 6.8 min | 7.0 min | 7.1 min |
+
+### Lesson 2: the 8 m isobath clips the trough
+
+At Lausanne the drawdown dries the shore shelf entirely: on every grid the
+gauge trough equals the local bed elevation (flagged by the clipped test
+in `convergence_report.py`), so crest-to-trough at the 8 m isobath
+measures the gauge cell's depth as much as the wave. The 20 m Geneva
+shore gauge shows the other face of the same problem: fine resolution
+resolves a sheltered harbour cell (3.8 m height where coarser grids read
+6.7 m). Shore gauges are geometry-dominated; convergence must be judged
+in deeper water. Physically the clipping is itself a result: the model
+predicts the lakebed off Lausanne exposed beyond the 8 m isobath during
+the drawdown.
+
+### Three-grid study
+
+`prepare_convergence.py` packs the canonical scenario on all three grids
+(100 / 50 / 20 m) with gauges at TWO depths per station: the 8 m isobath
+(shore convention) and the 30 m isobath, which never dries.
+`convergence_report.py` computes one identical metric set everywhere.
+Wave heights at the 30 m isobath:
+
+| Station | 100 m | 50 m | 20 m | spread |
+|---|---|---|---|---|
+| Lausanne | 10.4 m | 11.0 m | 10.1 m | ±4% |
+| Thonon | 3.58 m | 3.57 m | 3.71 m | ±2% |
+| Nyon | 4.25 m | 4.35 m | 4.52 m | ±3% |
+| Geneva | 4.11 m | 3.92 m | 3.94 m | ±3% |
+| Evian | 3.67 m | 3.91 m | 4.48 m | +15%, nearest the source: the 20 m grid still refines the delta front |
+
+First-crest times at the 30 m isobath: Lausanne 6.8 / 6.8 / 7.0 min,
+Geneva 35.6 / 35.6 / 35.5 min across the three grids. Overlay:
+results/convergence_lausanne.png. A side observation: at the Geneva 30 m
+gauge the global maximum arrives at ~89 min, the Petit-Lac keeps seiching
+long after the first wave.
+
+### Converged statement of the validation
+
+- Wave height near the Lausanne shore: 11.7-12.4 m crest-to-trough at the
+  8 m isobath (100/50 m grids; the exact figure is set by the gauge
+  cell's depth because the shelf dries), vs Kremer's ~13 m. At the 30 m
+  isobath the converged height is 10-11 m.
+- Geneva: 6.7 m at the 8 m isobath (100/50 m) vs ~8 m published.
+- Arrival times converge across grids but are systematically early vs the
+  published reconstruction (Lausanne ~7 vs ~15 min, Geneva ~50 vs ~70
+  min): the single documented limitation of the instantaneous source.
+- GPU throughput of the three convergence runs, for the Phase 6 record:
+  356 / 424 / 453 Mcell-steps/s fp64 on 0.24 / 0.97 / 6.1 Mcell grids,
+  the P100 reaching full occupancy only on the largest grid.
 
 ## Video
 
@@ -204,5 +285,11 @@ The README hero GIF is made from the mp4 with ffmpeg palettegen/paletteuse
 {{CODE:src/py/rescore_scan.py}}
 
 {{CODE:src/py/gauges_from_frames.py}}
+
+{{CODE:src/py/crest_structure.py}}
+
+{{CODE:src/py/prepare_convergence.py}}
+
+{{CODE:src/py/convergence_report.py}}
 
 {{CODE:src/py/render_video.py}}

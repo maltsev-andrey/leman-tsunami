@@ -15,16 +15,16 @@ shallow-water solver on real swisstopo bathymetry.**
        alt="Calibrated AD 563 Tauredunum tsunami crossing Lake Geneva, 50 m grid">
 </p>
 <p align="center"><i>The calibrated reconstruction on the 50 m grid: 90 minutes
-of lake time, rendered from the simulation frames. The wave reaches the
-Lausanne shore at 13.0 m crest-to-trough after 15.5 minutes; the published
-reconstruction says ~13 m after ~15 minutes.</i></p>
+of lake time, rendered from the simulation frames. Near the Lausanne shore the
+wave reaches 12-12.5 m crest-to-trough against the published ~13 m, and the
+drawdown exposes the lakebed beyond the 8 m isobath.</i></p>
 
 ## Highlights
 
 | | |
 |---|---|
 | Real event, real data | In AD 563 a rockfall collapsed the Rhone delta and sent a ~13 m wave to Lausanne and ~8 m to Geneva (Kremer et al., Nature Geoscience 2012). The simulation runs on the actual lake floor: swissBATHY3D at 2 m resolution. |
-| Validated against the published event | The calibrated scenario reproduces Kremer's Lausanne reconstruction directly: 13.0 m at 15.5 min vs the published ~13 m at ~15 min. Geneva: 6.7 m at 50 min vs ~8 m at ~70 min, with the misses understood (instantaneous source vs dynamic slide). Wave heights grid-converged within 5% between 100 m and 50 m. |
+| Validated against the published event | Near the Lausanne shore the calibrated scenario gives 11.7-12.4 m crest-to-trough vs Kremer's ~13 m, and 6.7 m at Geneva vs ~8 m. Wave heights are grid-converged within ~5% at the 30 m isobath across three grids (100/50/20 m); arrival times converge too but run systematically early, the documented limitation of the instantaneous source. |
 | Validated numerics | Kurganov-Petrova central-upwind finite volumes, 2nd order, exactly well-balanced: lake-at-rest residual 1e-15 m with dry islands, mass conserved to 1e-16 through wetting/drying, dam break within 5 mm L1 of the analytical Stoker solution. |
 | Ground-truth-first GPU port | The CUDA solver is a line-by-line transcription of a float64 CPU reference and reproduces it bit-identically (max diff 0.0 on the whole validation suite, fmad=false build). |
 | Fast | 90 minutes of lake time in 70 seconds on the production 50 m grid (208 Mcell-steps/s fp64 on a 2016 Tesla P100; 305 Mcell-steps/s at 100 m), roughly 350x a single CPU core. Mass drift over the full run: -8.6e-15 relative. |
@@ -57,27 +57,34 @@ Those two numbers are this project's validation targets.
 Source: an instantaneous dipole displacement at the Rhone delta front
 (A = 30 m, sigma = 1.5 km, azimuth 290 deg, displaced volume +-160 Mm3
 against Kremer's ~250 Mm3 slide estimate), Manning n = 0.03. Calibrated by
-a 24-case GPU scan at 100 m, validated at 50 m. Wave heights are
-crest-to-trough at gauges on the 8 m isobath.
+a 24-case GPU scan at 100 m; verified by a three-grid convergence study
+(100 / 50 / 20 m) with gauges at two depths per station.
 
-| Gauge | 100 m grid | 50 m grid | Kremer et al. 2012 |
-|---|---|---|---|
-| Lausanne, wave height | 12.4 m | **13.0 m** | ~13 m |
-| Lausanne, first crest | 10.4 min | **15.5 min** | ~15 min |
-| Geneva, wave height | 6.7 m | 6.7 m | ~8 m |
-| Geneva, first crest | ~50 min | 50.2 min | ~70 min |
+| Quantity | Model | Kremer et al. 2012 |
+|---|---|---|
+| Lausanne, wave height near shore (8 m isobath) | 11.7-12.4 m | ~13 m |
+| Lausanne, wave height at the 30 m isobath | 10-11 m (grids agree within 4%) | - |
+| Lausanne, wave arrival | ~7 min | ~15 min |
+| Geneva, wave height (8 m isobath) | 6.7 m | ~8 m |
+| Geneva, first crest | ~50 min | ~70 min |
 
-Lausanne hits both published figures simultaneously on the production grid.
-The Geneva misses are consistent with the main modelling simplification:
-the real collapse fed the wave over minutes, the instantaneous dipole
-releases everything at t = 0, which short-changes the far end of the basin.
-Remaining shores at 50 m: Evian 4.0 m / 16.5 min, Thonon 3.6 m / 21.8 min,
-Nyon 4.6 m / 31.2 min.
+Wave heights are grid-converged within ~5% at the 30 m isobath (Lausanne,
+Thonon, Nyon, Geneva; Evian, nearest the source, still moves +15% at 20 m).
+Arrival times converge across grids but run systematically early against
+the published reconstruction: the instantaneous dipole releases all energy
+at t = 0, while the real collapse fed the wave over minutes. That is the
+one documented limitation, visible at both ends of the lake. Two bonus
+findings: the drawdown dries the Lausanne shelf beyond the 8 m isobath on
+every grid (the trough at shore gauges is bed-limited, which is why the
+height is quoted as a range), and the Petit-Lac off Geneva keeps seiching
+for an hour after the first wave, peaking near t = 89 min.
+Remaining shores at 50 m: Evian 3.9 m, Thonon 3.6 m, Nyon 4.4 m
+(30 m isobath).
 
 ### Computational DEM from swisstopo open data
 
 <p align="center">
-  <img src="results/dem_quicklook.png" width="900" alt="DEM and data sources">
+  <img src="data/dem/dem_quicklook.png" width="900" alt="DEM and data sources">
 </p>
 <p align="center"><i>Merged DEM (swissBATHY3D + swissALTI3D) and per-cell data
 provenance. Lake area on the 20 m grid: 585 km2 (reference ~580), max depth
@@ -144,6 +151,9 @@ src/py/      swe_ref.py            CPU reference solver (ground truth)
              scan_source.py        24-case source calibration scan
              rescore_scan.py       crest-to-trough re-scoring of a scan
              gauges_from_frames.py gauge extraction at the 8 m isobath
+             crest_structure.py    crest-by-crest metric robustness check
+             prepare_convergence.py packs the 100/50/20 m convergence runs
+             convergence_report.py  dual-isobath convergence tables + figure
              render_video.py       frames -> mp4 (matplotlib + ffmpeg)
 src/cuda/    solver.cu, Makefile   GPU solver (sm_60 / sm_70)
 results/     figures used above
